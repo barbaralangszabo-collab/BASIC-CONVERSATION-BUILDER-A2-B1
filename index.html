@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>A2 Conversation Game + Flashcards</title>
+
+<style>
+  body {
+    font-family: Calibri, Arial, sans-serif;
+    background: #f1f8f4;
+    padding: 30px;
+    font-size: 22px;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: white;
+    padding: 30px;
+    border-radius: 16px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.12);
+  }
+
+  h1 { color:#2E7D32; font-size:42px; margin-bottom:8px; }
+  .subtitle { color:#33691e; margin-bottom:20px; }
+
+  .topics {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+  }
+  .topics button {
+    padding: 28px;
+    border-radius: 18px;
+    border: 2px solid #a8d5a7;
+    font-size: 24px;
+    font-weight: bold;
+    background: white;
+    cursor: pointer;
+    color: #2E7D32;
+  }
+  .topics button:hover { background:#e8f5e9; }
+  .selected { background:#d3f0d5 !important; border-color:#2E7D32; }
+
+  .image-row {
+    display:flex;
+    gap:20px;
+    margin-bottom:30px;
+    justify-content:space-between;
+  }
+  .image-box {
+    width:22%;
+    border-radius:12px;
+    object-fit:contain;
+    box-shadow:0 3px 8px rgba(0,0,0,0.15);
+  }
+
+  .flashcards-alone {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    margin-top:40px;
+    margin-bottom:80px;
+    width:100%;
+  }
+
+  .flashcards-alone h3 {
+    text-align:center;
+    font-size:34px;
+    font-weight:bold;
+    color:#2E7D32;
+    margin-bottom:25px;
+    margin-top:10px;
+    width:100%;
+  }
+
+  .flashcard {
+    width:260px;
+    height:170px;
+    perspective:1000px;
+    cursor:pointer;
+    margin-left:auto;
+    margin-right:auto;
+  }
+
+  .flashcard-inner {
+    position:relative;
+    width:100%;
+    height:100%;
+    transition:transform .6s;
+    transform-style:preserve-3d;
+  }
+
+  .flashcard.flipped .flashcard-inner {
+    transform:rotateY(180deg);
+  }
+
+  .flashcard-front,
+  .flashcard-back {
+    position:absolute;
+    width:100%;
+    height:100%;
+    backface-visibility:hidden;
+    border-radius:12px;
+    border:2px solid #6fbf73;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    padding:16px;
+    font-size:20px;
+    font-weight:bold;
+    line-height:1.35;
+    text-align:center;
+  }
+
+  .flashcard-front { background:#f1f8f4; color:#1b5e20; }
+  .flashcard-back  { background:#dcedc8; color:#1b5e20; transform:rotateY(180deg); }
+
+  .speaker-btn {
+    margin-top:10px;
+    font-size:16px;
+    padding:5px 12px;
+    border-radius:8px;
+    border:1px solid #4caf50;
+    background:#d0ecd0;
+    color:#1b5e20;
+    cursor:pointer;
+  }
+
+  .flashcard-controls {
+    margin-top:50px;
+    display:flex;
+    justify-content:center;
+    gap:12px;
+    width:260px;
+  }
+
+  .flashcard-controls button {
+    width:120px;
+    font-size:16px;
+    padding:6px 10px;
+    border-radius:8px;
+    border:1px solid #4caf50;
+    background:#f1f8f4;
+    color:#2E7D32;
+    cursor:pointer;
+  }
+
+  .check-btn {
+    margin-top:12px;
+    margin-bottom:15px;
+    padding:10px 20px;
+    font-size:20px;
+    border-radius:10px;
+    border:1px solid #2E7D32;
+    background:#e8f5e9;
+    color:#1b5e20;
+    cursor:pointer;
+  }
+
+  .three-panels { display:flex; gap:20px; margin-bottom:40px; }
+  .panel { padding:18px; border-radius:12px; border-left:5px solid #2E7D32; }
+  .vocab-panel { width:20%; background:#FFF9C4; }
+  .phrases-panel { width:30%; background:#C5E1FF; }
+  .sample-panel { width:50%; background:#C8E6C9; }
+
+  .builder {
+    margin-top:60px;
+    background:#E8F5E9;
+    padding:25px;
+    border-radius:12px;
+    border-left:5px solid #2E7D32;
+  }
+  .builder-buttons { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+
+  .phrase-btn {
+    padding:10px 18px;
+    border-radius:10px;
+    border:1px solid #81c784;
+    background:white;
+    min-width:260px;
+    font-size:20px;
+  }
+  .phrase-btn.used { opacity:0.5; cursor:default; }
+
+  .conversation-box {
+    background:#eef7ef;
+    padding:12px;
+    min-height:80px;
+    border-radius:6px;
+    margin-top:10px;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>A2 Conversation Practice Game</h1>
+  <p class="subtitle">Select a topic and study vocabulary, phrases, flashcards, and rebuild the conversation.</p>
+
+  <div class="topics" id="topics"></div>
+
+  <div class="image-row">
+    <img src="dentist.png" class="image-box">
+    <img src="hairdresser.png" class="image-box">
+    <img src="hotel.png" class="image-box">
+    <img src="shop.png" class="image-box">
+  </div>
+
+  <div id="content"></div>
+</div>
+
+<script>
+/* -------------------------------------------
+   BOLD ROLES
+-------------------------------------------- */
+function boldRoles(text) {
+  return text.replace(
+    /^(Patient|Doctor|Customer|Waiter|Guest|Receptionist|Worker|Pharmacist|Assistant|Passenger|Clerk|Banker):/i,
+    "<strong>$1</strong>:"
+  );
+}
+
+/* -------------------------------------------
+   TOPIC IMAGES
+-------------------------------------------- */
+const topicImages = {
+  "At the Doctor": "dentist.png",
+  "In a Café": "cafe.png",
+  "At a Hotel": "hotel.png",
+  "Supermarket": "shop.png",
+  "Pharmacy": "pharma.png",
+  "Clothes Shop": "clothesshop.png",
+  "Public Transport": "publictransport.png",
+  "Post Office": "postoffice.png",
+  "Bank": "bank.png"
+};
+
+/* -------------------------------------------
+   DICTIONARY (FULL)
+-------------------------------------------- */
+const hun = {
+  "appointment":"időpont","headache":"fejfájás","prescription":"recept",
+  "symptoms":"tünetek","pain":"fájdalom","temperature":"láz","medicine":"gyógyszer",
+  "allergy":"allergia","clinic":"klinika / rendelő","menu":"étlap","coffee":"kávé",
+  "tea":"tea","sandwich":"szendvics","bill":"számla","table":"asztal","waiter":"pincér",
+  "order":"rendelés","reservation":"foglalás","check-in":"bejelentkezés","key":"kulcs",
+  "room":"szoba","breakfast":"reggeli","reception":"recepció","guest":"vendég",
+  "towel":"törölköző","basket":"kosár","trolley":"bevásárlókocsi","price":"ár",
+  "cashier":"pénztáros","receipt":"blokk / nyugta","aisle":"sor / folyosó",
+  "product":"termék","tablets":"tabletták","cream":"krém","cough":"köhögés","dose":"adag",
+  "size":"méret","changing room":"próbafülke","shirt":"ing / póló","price tag":"árcímke",
+  "discount":"kedvezmény","colour":"szín","ticket":"jegy","bus stop":"buszmegálló",
+  "platform":"peron / vágány","train":"vonat","schedule":"menetrend",
+  "single ticket":"egy útra szóló jegy","return ticket":"retúrjegy","stamp":"bélyeg",
+  "letter":"levél","parcel":"csomag","address":"cím","delivery":"kézbesítés",
+  "send":"felad / elküld","account":"számla","withdraw":"pénzt felvenni",
+  "deposit":"befizetés","advisor":"tanácsadó","cash":"készpénz","exchange rate":"árfolyam",
+
+  "good morning i have an appointment":"jó reggelt időpontom van",
+  "i dont feel well":"nem érzem jól magam",
+  "i have a headache":"fáj a fejem",
+  "i feel dizzy":"szédülök",
+  "i have pain here":"itt fáj",
+  "ive had these symptoms since yesterday":"tegnap óta vannak ezek a tüneteim",
+  "do i need medicine":"kell gyógyszer",
+  "thank you doctor":"köszönöm doktor úr / doktornő",
+
+  "good morning how can i help":"jó reggelt miben segíthetek",
+  "how long have you had these symptoms":"mióta vannak ezek a tünetei",
+  "do you have a fever":"van láza",
+  "let me check your temperature":"hadd mérjem meg a lázát",
+  "you need to rest":"pihennie kell",
+  "i will give you a prescription":"felírok egy receptet",
+  "come back if it gets worse":"jöjjön vissza ha rosszabbodik",
+
+  "can i have the menu please":"kérhetem az étlapot",
+  "i would like a coffee":"szeretnék egy kávét",
+  "can i order now":"rendelhetek most",
+  "what do you recommend":"mit ajánl",
+  "can i have the bill please":"kérhetem a számlát",
+
+  "here is the menu":"tessék az étlap",
+  "what would you like":"mit szeretne",
+  "the sandwich is very good":"a szendvics nagyon finom",
+  "anything else":"még valamit",
+  "here is the bill":"itt a számla",
+
+  "i have a reservation":"van egy foglalásom",
+  "i would like to check in":"szeretnék bejelentkezni",
+  "is breakfast included":"benne van a reggeli",
+  "can i have an extra towel":"kaphatok extra törölközőt",
+  "where is the elevator":"hol van a lift",
+
+  "welcome may i have your name":"üdvözlöm megkérhetem a nevét",
+  "here is your room key":"itt a szobakulcsa",
+  "breakfast is from 7 to 10":"a reggeli 7-től 10-ig van",
+  "we will send a towel to your room":"küldünk törölközőt a szobájába",
+  "the elevator is on the left":"a lift bal oldalon van",
+
+  "where can i find the bread":"hol találom a kenyeret",
+  "how much is this":"mennyibe kerül ez",
+  "do you have this in a smaller size":"van ebből kisebb méret",
+  "can i pay by card":"fizethetek kártyával",
+  "i need a receipt please":"kérek egy blokkot",
+
+  "its in aisle three":"a hármas sorban van",
+  "the price is on the label":"az ár a címkén van",
+  "yes we have smaller sizes":"igen van kisebb méret",
+  "yes you can pay by card":"igen lehet kártyával fizetni",
+  "here is your receipt":"itt a blokk",
+
+  "i need something for a cough":"kellene valami köhögésre",
+  "do i need a prescription":"kell hozzá recept",
+  "how often should i take this":"milyen gyakran kell bevenni",
+  "i have an allergy":"allergiám van",
+  "is there a cream for this":"van erre valamilyen krém",
+
+  "take these tablets":"vegye be ezeket a tablettákat",
+  "you need a prescription":"ehhez recept kell",
+  "take it twice a day":"napi kétszer vegye be",
+  "this cream should help":"ez a krém segít",
+  "do you have any other symptoms":"van más tünete",
+
+  "can i try this on":"felpróbálhatom",
+  "do you have this in medium":"van ebből m-es",
+  "how much is this shirt":"mennyibe kerül ez az ing",
+  "is there a discount":"van kedvezmény",
+  "where is the changing room":"hol van a próbafülke",
+
+  "changing rooms are over there":"a próbafülkék ott vannak",
+  "yes we have medium":"igen van m-es",
+  "its 20 euros":"20 euró",
+  "there is a 10 discount today":"ma 10% kedvezmény van",
+  "let me check in the back":"hadd nézzem meg hátul",
+
+  "where can i buy a ticket":"hol tudok jegyet venni",
+  "which platform":"melyik vágány",
+  "does this bus go to the city center":"ez a busz a belvárosba megy",
+  "how long is the journey":"mennyi ideig tart az út",
+  "what time is the next train":"mikor indul a következő vonat",
+
+  "you can buy tickets at the machine":"a gépnél lehet jegyet venni",
+  "platform 5":"ötös vágány",
+  "yes this bus goes to the center":"igen ez a busz a központba megy",
+  "the journey is 20 minutes":"az út 20 perc",
+  "the next train is at 1015":"a következő vonat 10:15-kor indul",
+
+  "id like to send this letter":"szeretném feladni ezt a levelet",
+  "how much is a stamp":"mennyibe kerül egy bélyeg",
+  "i need to send a parcel":"szeretnék feladni egy csomagot",
+  "what is the address":"mi a cím",
+  "how long is the delivery":"mennyi ideig tart a kézbesítés",
+
+  "do you want standard or express":"normál vagy expressz kézbesítést kér",
+  "the address is missing":"hiányzik a cím",
+  "it costs 2 euros":"2 euróba kerül",
+  "please fill out this form":"kérem töltse ki ezt az űrlapot",
+  "delivery takes 3 days":"a kézbesítés 3 nap",
+
+  "i want to open an account":"számlát szeretnék nyitni",
+  "can i withdraw money":"tudok pénzt felvenni",
+  "i need to deposit this":"ezt be szeretném fizetni",
+  "what is the exchange rate":"mennyi az árfolyam",
+  "can i speak to an advisor":"beszélhetnék egy tanácsadóval",
+
+  "do you have your id":"van személyije",
+  "how much would you like to withdraw":"mennyit szeretne felvenni",
+  "you can also speak to an advisor":"tanácsadóval is tud beszélni",
+  "your money will be ready shortly":"a pénze hamarosan kész lesz"
+};
+
+/* -------------------------------------------
+   TOPICS (FULL)
+-------------------------------------------- */
+const topics = {
+  "At the Doctor": {
+    vocab: ["appointment","headache","prescription","symptoms","pain","temperature","medicine","allergy","clinic"],
+    phrases: {
+      A: [
+        "Good morning, I have an appointment.",
+        "I don’t feel well.",
+        "I have a headache.",
+        "I feel dizzy.",
+        "I have pain here.",
+        "I’ve had these symptoms since yesterday.",
+        "Do I need medicine?",
+        "Thank you, doctor."
+      ],
+      B: [
+        "Good morning, how can I help?",
+        "How long have you had these symptoms?",
+        "Do you have a fever?",
+        "Let me check your temperature.",
+        "You need to rest.",
+        "I will give you a prescription.",
+        "Come back if it gets worse."
+      ]
+    },
+    sample: [
+      "Patient: Good morning, I have an appointment.",
+      "Doctor: Good morning. What seems to be the problem?",
+      "Patient: I have a headache and feel very tired.",
+      "Doctor: How long have you felt this way?",
+      "Patient: Since yesterday evening.",
+      "Doctor: Do you have a fever?",
+      "Patient: I'm not sure.",
+      "Doctor: Let me check. You have a mild fever.",
+      "Doctor: Have you taken any medicine?",
+      "Patient: No, not yet.",
+      "Doctor: You should rest and drink plenty of water.",
+      "Doctor: I’ll give you a prescription for the pain and fever.",
+      "Patient: Is it serious?",
+      "Doctor: No, it’s just a viral infection.",
+      "Patient: Thank you, doctor."
+    ]
+  },
+
+  "In a Café": {
+    vocab: ["menu","coffee","tea","sandwich","bill","table","waiter","order"],
+    phrases: {
+      A: [
+        "Can I have the menu, please?",
+        "I would like a coffee.",
+        "Can I order now?",
+        "What do you recommend?",
+        "Can I have the bill, please?"
+      ],
+      B: [
+        "Here is the menu.",
+        "What would you like?",
+        "The sandwich is very good.",
+        "Anything else?",
+        "Here is the bill."
+      ]
+    },
+    sample: [
+      "Customer: Hello, can I have the menu, please?",
+      "Waiter: Of course. Here you are.",
+      "Customer: Thank you. What do you recommend?",
+      "Waiter: The chicken sandwich is very good today.",
+      "Customer: That sounds nice. I’ll have that and a coffee.",
+      "Waiter: Anything else?",
+      "Customer: Do you have any cakes?",
+      "Waiter: Yes, we have chocolate cake and apple pie.",
+      "Customer: One slice of apple pie, please.",
+      "Waiter: Great. Your order will be ready soon.",
+      "Customer: Thank you.",
+      "Waiter: Here is your food. Enjoy!",
+      "Customer: Thank you. Can I have the bill, please?",
+      "Waiter: Yes, here it is."
+    ]
+  },
+
+  "At a Hotel": {
+    vocab: ["reservation","check-in","key","room","breakfast","reception","guest","towel"],
+    phrases: {
+      A: [
+        "I have a reservation.",
+        "I would like to check in.",
+        "Is breakfast included?",
+        "Can I have an extra towel?",
+        "Where is the elevator?"
+      ],
+      B: [
+        "Welcome, may I have your name?",
+        "Here is your room key.",
+        "Breakfast is from 7 to 10.",
+        "We will send a towel to your room.",
+        "The elevator is on the left."
+      ]
+    },
+    sample: [
+      "Guest: Good evening, I have a reservation.",
+      "Receptionist: Welcome! May I have your name?",
+      "Guest: Yes, Anna Novak.",
+      "Receptionist: Thank you. Here is your room key.",
+      "Guest: Is breakfast included?",
+      "Receptionist: Yes, it is served from 7 to 10.",
+      "Guest: Great. Where is the elevator?",
+      "Receptionist: On your left.",
+      "Guest: Thank you. Also, could I have an extra towel?",
+      "Receptionist: Of course, we will send one to your room.",
+      "Guest: Perfect. What time is check-out?",
+      "Receptionist: Check-out is at 11.",
+      "Guest: Thank you very much."
+    ]
+  },
+
+  "Supermarket": {
+    vocab: ["basket","trolley","price","cashier","receipt","aisle","product"],
+    phrases: {
+      A: [
+        "Where can I find the bread?",
+        "How much is this?",
+        "Do you have this in a smaller size?",
+        "Can I pay by card?",
+        "I need a receipt, please."
+      ],
+      B: [
+        "It's in aisle three.",
+        "The price is on the label.",
+        "Yes, we have smaller sizes.",
+        "Yes, you can pay by card.",
+        "Here is your receipt."
+      ]
+    },
+    sample: [
+      "Customer: Excuse me, where can I find the bread?",
+      "Worker: In aisle three.",
+      "Customer: And the milk?",
+      "Worker: At the back, in the fridge section.",
+      "Customer: Great. How much is this cheese?",
+      "Worker: It’s 3 euros.",
+      "Customer: Do you have this in a smaller size?",
+      "Worker: Yes, over here.",
+      "Customer: Thanks. Can I pay by card?",
+      "Cashier: Yes, of course.",
+      "Customer: Can I have a receipt, please?",
+      "Cashier: Here you are."
+    ]
+  },
+
+  "Pharmacy": {
+    vocab: ["medicine","prescription","tablets","cream","cough","allergy","dose"],
+    phrases: {
+      A: [
+        "I need something for a cough.",
+        "Do I need a prescription?",
+        "How often should I take this?",
+        "I have an allergy.",
+        "Is there a cream for this?"
+      ],
+      B: [
+        "Take these tablets.",
+        "You need a prescription.",
+        "Take it twice a day.",
+        "This cream should help.",
+        "Do you have any other symptoms?"
+      ]
+    },
+    sample: [
+      "Customer: Hello, I need something for a sore throat.",
+      "Pharmacist: You can take these tablets.",
+      "Customer: How often should I take them?",
+      "Pharmacist: Twice a day.",
+      "Customer: I also have a small rash.",
+      "Pharmacist: This cream should help with that.",
+      "Customer: Do I need a prescription?",
+      "Pharmacist: No, not for these items.",
+      "Customer: Thank you very much."
+    ]
+  },
+
+  "Clothes Shop": {
+    vocab: ["size","changing room","shirt","price tag","discount","colour"],
+    phrases: {
+      A: [
+        "Can I try this on?",
+        "Do you have this in medium?",
+        "How much is this shirt?",
+        "Is there a discount?",
+        "Where is the changing room?"
+      ],
+      B: [
+        "Changing rooms are over there.",
+        "Yes, we have medium.",
+        "It’s 20 euros.",
+        "There is a 10% discount today.",
+        "Let me check in the back."
+      ]
+    },
+    sample: [
+      "Customer: Can I try this jacket on?",
+      "Assistant: Changing rooms are over there.",
+      "Customer: Do you have this in a smaller size?",
+      "Assistant: Yes, let me check.",
+      "Assistant: Here you go, we have small.",
+      "Customer: Great, I’ll try it.",
+      "Customer: How much is this shirt?",
+      "Assistant: It’s 20 euros, but today we have a 10% discount.",
+      "Customer: Nice, I’ll take it.",
+      "Assistant: Perfect. Anything else?",
+      "Customer: No, that’s all. Thank you."
+    ]
+  },
+
+  "Public Transport": {
+    vocab: ["ticket","bus stop","platform","train","schedule","single ticket","return ticket"],
+    phrases: {
+      A: [
+        "Where can I buy a ticket?",
+        "Which platform?",
+        "Does this bus go to the city center?",
+        "How long is the journey?",
+        "What time is the next train?"
+      ],
+      B: [
+        "You can buy tickets at the machine.",
+        "Platform 5.",
+        "Yes, this bus goes to the center.",
+        "The journey is 20 minutes.",
+        "The next train is at 10:15."
+      ]
+    },
+    sample: [
+      "Passenger: Where can I buy a ticket?",
+      "Worker: You can buy one from the ticket machine.",
+      "Passenger: Thank you. Which platform for the train to London?",
+      "Worker: Platform 5.",
+      "Passenger: What time does it leave?",
+      "Worker: 10:15.",
+      "Passenger: How long is the journey?",
+      "Worker: About 40 minutes.",
+      "Passenger: Great, thank you!"
+    ]
+  },
+
+  "Post Office": {
+    vocab: ["stamp","letter","parcel","address","delivery","send"],
+    phrases: {
+      A: [
+        "I’d like to send this letter.",
+        "How much is a stamp?",
+        "I need to send a parcel.",
+        "What is the address?",
+        "How long is the delivery?"
+      ],
+      B: [
+        "Do you want standard or express?",
+        "The address is missing.",
+        "It costs 2 euros.",
+        "Please fill out this form.",
+        "Delivery takes 3 days."
+      ]
+    },
+    sample: [
+      "Customer: I'd like to send this parcel.",
+      "Clerk: Sure, can I have the address?",
+      "Customer: Here it is.",
+      "Clerk: Standard or express delivery?",
+      "Customer: Standard, please.",
+      "Clerk: Please fill out this form.",
+      "Customer: How long will delivery take?",
+      "Clerk: About three days.",
+      "Customer: Great, thank you."
+    ]
+  },
+
+  "Bank": {
+    vocab: ["account","withdraw","deposit","advisor","cash","exchange rate"],
+    phrases: {
+      A: [
+        "I want to open an account.",
+        "Can I withdraw money?",
+        "I need to deposit this.",
+        "What is the exchange rate?",
+        "Can I speak to an advisor?"
+      ],
+      B: [
+        "Do you have your ID?",
+        "How much would you like to withdraw?",
+        "You can also speak to an advisor.",
+        "Please fill out this form.",
+        "Your money will be ready shortly."
+      ]
+    },
+    sample: [
+      "Customer: I’d like to withdraw some money.",
+      "Banker: Do you have your card?",
+      "Customer: Yes, here it is.",
+      "Banker: How much would you like to withdraw?",
+      "Customer: 100 euros, please.",
+      "Banker: Here you are.",
+      "Customer: Also, what is the exchange rate for dollars?",
+      "Banker: Today it is 1.08.",
+      "Customer: Thank you. Can I speak to an advisor?",
+      "Banker: Yes, one moment please."
+    ]
+  }
+};
+
+/* -------------------------------------------
+   STATE
+-------------------------------------------- */
+let selectedButton = null;
+let modelLines = [];
+let conversationIndices = [];
+
+window.currentFlashcards = [];
+window.currentFlashcardIndex = 0;
+
+/* -------------------------------------------
+   SPEECH
+-------------------------------------------- */
+function speakEnglish(text) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-GB";
+  speechSynthesis.speak(u);
+}
+
+/* -------------------------------------------
+   NORMALIZATION (fixes translations)
+-------------------------------------------- */
+function normalizeKey(eng) {
+  return eng
+    .toLowerCase()
+    .trim()
+    .replace(/[.?!,"]/g, "")
+    .replace(/[’']/g, "")
+    .replace(/\s+/g, " ");
+}
+
+/* -------------------------------------------
+   FLASHCARD ITEM
+-------------------------------------------- */
+function flashcardHTML(eng) {
+  const key = normalizeKey(eng);
+  const translation = hun[key] || "(no translation found)";
+  const safe = eng.replace(/'/g, "\\'");
+
+  return `
+    <div class="flashcard" onclick="this.classList.toggle('flipped')">
+      <div class="flashcard-inner">
+        <div class="flashcard-front">
+          ${eng}
+          <button class="speaker-btn" onclick="event.stopPropagation(); speakEnglish('${safe}')">
+            🔊 Listen
+          </button>
+        </div>
+        <div class="flashcard-back">
+          ${translation}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* -------------------------------------------
+   FLASHCARD FUNCTIONS
+-------------------------------------------- */
+function renderCurrentFlashcard() {
+  const box = document.getElementById("flashcardBox");
+  const eng = currentFlashcards[currentFlashcardIndex];
+  box.innerHTML = flashcardHTML(eng);
+}
+
+function nextFlashcard() {
+  currentFlashcardIndex = (currentFlashcardIndex + 1) % currentFlashcards.length;
+  renderCurrentFlashcard();
+}
+
+function prevFlashcard() {
+  currentFlashcardIndex = (currentFlashcardIndex - 1 + currentFlashcards.length) % currentFlashcards.length;
+  renderCurrentFlashcard();
+}
+
+function generateFlashcards(topicName, topic) {
+  currentFlashcards = [...topic.vocab, ...topic.phrases.A, ...topic.phrases.B];
+  currentFlashcardIndex = 0;
+
+  return `
+    <div class="flashcards-alone">
+      <h3>Flashcards (English → Hungarian)</h3>
+      <div id="flashcardBox"></div>
+
+      <div class="flashcard-controls">
+        <button onclick="prevFlashcard()">◀ Prev</button>
+        <button onclick="nextFlashcard()">Next ▶</button>
+      </div>
+    </div>
+  `;
+}
+
+/* -------------------------------------------
+   SHUFFLE FUNCTION — NEW
+-------------------------------------------- */
+function shuffle(array) {
+  return array
+    .map(v => ({ value: v, sort: Math.random() }))
+    .sort((a, b) => a.sort - b.sort)
+    .map(obj => obj.value);
+}
+
+/* -------------------------------------------
+   CREATE TOPIC BUTTONS
+-------------------------------------------- */
+const topicsDiv = document.getElementById("topics");
+
+Object.keys(topics).forEach(topicName => {
+  const btn = document.createElement("button");
+  btn.textContent = topicName;
+  btn.onclick = () => loadTopic(topicName, btn);
+  topicsDiv.appendChild(btn);
+});
+
+/* -------------------------------------------
+   LOAD TOPIC — WITH SHUFFLING
+-------------------------------------------- */
+const contentDiv = document.getElementById("content");
+
+function loadTopic(name, btn) {
+  if (selectedButton) selectedButton.classList.remove("selected");
+  btn.classList.add("selected");
+  selectedButton = btn;
+
+  const topic = topics[name];
+
+  /* ✔ Sentences are now SHUFFLED */
+  modelLines = shuffle(topic.sample.slice());
+  conversationIndices = [];
+
+  contentDiv.innerHTML = `
+    <h2>${name}</h2>
+
+    <div class="three-panels">
+
+      <div class="panel vocab-panel">
+        <h3>Key Vocabulary</h3>
+        <ul>${topic.vocab.map(w => `<li>${w}</li>`).join("")}</ul>
+      </div>
+
+      <div class="panel phrases-panel">
+        <h3>Useful Phrases</h3>
+        <ul>
+          ${topic.phrases.A.map(p => `<li>A: ${p}</li>`).join("")}
+          ${topic.phrases.B.map(p => `<li>B: ${p}</li>`).join("")}
+        </ul>
+      </div>
+
+      <div class="panel sample-panel">
+        <h3>Sample Conversation</h3>
+        ${topic.sample.map(s => `<p>${boldRoles(s)}</p>`).join("")}
+      </div>
+
+    </div>
+
+    ${generateFlashcards(name, topic)}
+
+    <div class="builder">
+      <h3>Conversation Builder</h3>
+      <p>Rebuild the conversation by clicking the lines in the correct order.</p>
+
+      <div class="builder-buttons">
+        ${modelLines.map((line, index) => `
+          <button class="phrase-btn" data-index="${index}" onclick="addLine(this)">
+            ${boldRoles(line)}
+          </button>
+        `).join("")}
+      </div>
+
+      <button class="check-btn" onclick="checkConversation()">Check Order</button>
+      <button class="check-btn" onclick="showCorrectOrder()">Show Correct Order</button>
+      <button class="check-btn" onclick="resetConversation()">Reset</button>
+
+      <div class="conversation-box" id="conversationBox">
+        <p>Your conversation appears here.</p>
+      </div>
+    </div>
+  `;
+
+  renderCurrentFlashcard();
+  renderConversation();
+}
+
+/* -------------------------------------------
+   ADD LINE
+-------------------------------------------- */
+function addLine(button) {
+  const index = parseInt(button.dataset.index);
+  if (button.disabled) return;
+
+  conversationIndices.push(index);
+  button.disabled = true;
+  button.classList.add("used");
+
+  renderConversation();
+}
+
+/* -------------------------------------------
+   RENDER CONVERSATION
+-------------------------------------------- */
+function renderConversation() {
+  const box = document.getElementById("conversationBox");
+
+  if (conversationIndices.length === 0) {
+    box.innerHTML = "<p>Your conversation appears here.</p>";
+    return;
+  }
+
+  box.innerHTML = conversationIndices
+    .map(i => `<p>• ${boldRoles(modelLines[i])}</p>`)
+    .join("");
+}
+
+/* -------------------------------------------
+   CHECK ORDER
+-------------------------------------------- */
+function checkConversation() {
+  const box = document.getElementById("conversationBox");
+
+  if (conversationIndices.length === 0) {
+    box.innerHTML = "<p>Select lines first.</p>";
+    return;
+  }
+
+  let feedback = "";
+  let allCorrect = true;
+
+  for (let i = 0; i < conversationIndices.length; i++) {
+    const userIndex = conversationIndices[i];
+    const shouldBe = modelLines.indexOf(topics[selectedButton.textContent].sample[i]);
+
+    if (modelLines[userIndex] === topics[selectedButton.textContent].sample[i]) {
+      feedback += `<p style="color:green;">✔ ${boldRoles(modelLines[userIndex])}</p>`;
+    } else {
+      allCorrect = false;
+      feedback += `<p style="color:red;">✘ ${boldRoles(modelLines[userIndex])}</p>`;
+    }
+  }
+
+  box.innerHTML = allCorrect
+    ? `<p style="color:green; font-weight:bold; font-size:24px;">
+         🎉 Perfect! All lines are in the correct order!
+       </p>${feedback}`
+    : `<p style="color:red; font-weight:bold; font-size:24px;">
+         Some lines are incorrect.
+       </p>${feedback}`;
+}
+
+/* -------------------------------------------
+   SHOW CORRECT ORDER
+-------------------------------------------- */
+function showCorrectOrder() {
+  const topic = topics[selectedButton.textContent];
+  const box = document.getElementById("conversationBox");
+
+  box.innerHTML = `
+    <p style="color:#1b5e20;font-weight:bold;font-size:24px;">Correct Order:</p>
+    ${topic.sample.map(s => `<p>• ${boldRoles(s)}</p>`).join("")}
+  `;
+}
+
+/* -------------------------------------------
+   RESET
+-------------------------------------------- */
+function resetConversation() {
+  conversationIndices = [];
+
+  document.querySelectorAll('.phrase-btn').forEach(btn => {
+    btn.disabled = false;
+    btn.classList.remove("used");
+  });
+
+  document.getElementById("conversationBox").innerHTML =
+    "<p>Your conversation appears here.</p>";
+}
+</script>
+
+</body>
+</html>
